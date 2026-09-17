@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import ScoreGauge from './ScoreGauge.jsx';
 
-function InterviewVisual() {
+export function InterviewVisual() {
   return (
     <div className="feat-chat">
       <div className="feat-chat-msg feat-chat-msg-ai">
@@ -14,7 +14,7 @@ function InterviewVisual() {
   );
 }
 
-function ScoreVisual() {
+export function ScoreVisual() {
   const factors = [['Time in business', 90], ['Cash flow pattern', 65]];
   return (
     <div className="feat-score">
@@ -31,7 +31,7 @@ function ScoreVisual() {
   );
 }
 
-function ImprovementVisual() {
+export function ImprovementVisual() {
   const levers = [
     ['Add 6 months of bank statements', '+8 pts'],
     ['Bring the ask within program range', '+5 pts'],
@@ -48,7 +48,7 @@ function ImprovementVisual() {
   );
 }
 
-function FundingVisual() {
+export function FundingVisual() {
   return (
     <div className="feat-funding">
       <div className="feat-stack-bar">
@@ -65,7 +65,7 @@ function FundingVisual() {
   );
 }
 
-function BusinessCaseVisual() {
+export function BusinessCaseVisual() {
   return (
     <div className="feat-quote">
       "I've run Rivera Family Bakery for three years. Revenue grew 22% last year on repeat catering
@@ -74,7 +74,7 @@ function BusinessCaseVisual() {
   );
 }
 
-function UnderwriterVisual() {
+export function UnderwriterVisual() {
   return (
     <div className="feat-chat feat-chat-underwriter">
       <div className="feat-chat-msg feat-chat-msg-ai">

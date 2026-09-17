@@ -5,7 +5,7 @@ function scrollToId(id) {
   document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
-export default function Header({ stage, onLogoClick, user, onSignOut, onOpenHistory }) {
+export default function Header({ stage, onLogoClick, user, onSignOut, onOpenHistory, onOpenTour }) {
   const [menuOpen, setMenuOpen] = useState(false);
   // The marketing nav (how it works / trust / CDFI link) only makes sense on
   // the logged-out landing. Those anchor sections don't exist once signed
@@ -49,6 +49,20 @@ export default function Header({ stage, onLogoClick, user, onSignOut, onOpenHist
               </a>
             </nav>
           )}
+
+          <button type="button" className="nav-icon-btn" onClick={onOpenTour} aria-label="How it works" title="How it works">
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+              <circle cx="9" cy="9" r="7.25" stroke="currentColor" strokeWidth="1.4" />
+              <path
+                d="M6.9 7.1c0-1.2.95-2 2.1-2s2.05.75 2.05 1.8c0 .95-.6 1.35-1.3 1.85-.6.42-.85.8-.85 1.45"
+                stroke="currentColor"
+                strokeWidth="1.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <circle cx="9" cy="12.7" r="0.15" fill="currentColor" stroke="currentColor" strokeWidth="1.1" />
+            </svg>
+          </button>
 
           <ThemeToggle />
 

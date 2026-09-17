@@ -316,3 +316,7 @@ ALTER TABLE match_results DROP CONSTRAINT IF EXISTS match_results_lender_id_fkey
 -- Retire the old shared discovery cache rows (pre per-application).
 DELETE FROM discovered_lenders WHERE application_id IS NULL;
 DELETE FROM match_results WHERE lender_source = 'static';
+
+-- Whether this owner has completed (or dismissed) the guided product
+-- walkthrough, so it auto-opens once and never again, on any device.
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS onboarding_seen BOOLEAN NOT NULL DEFAULT false;

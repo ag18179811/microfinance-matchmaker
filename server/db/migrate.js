@@ -161,6 +161,10 @@ const STATEMENTS = [
 
   `DROP POLICY IF EXISTS "own tracked applications" ON tracked_applications`,
   `CREATE POLICY "own tracked applications" ON tracked_applications FOR ALL USING (auth.uid() = user_id)`,
+
+  // Whether this owner has completed (or dismissed) the guided product
+  // walkthrough, so it auto-opens once and never again, on any device.
+  `ALTER TABLE profiles ADD COLUMN IF NOT EXISTS onboarding_seen BOOLEAN NOT NULL DEFAULT false`,
 ];
 
 const TRANSIENT = /EPROTO|ECONNRESET|ETIMEDOUT|Connection terminated|socket hang up|SSL alert|read ECONN/i;
@@ -219,6 +223,7 @@ export async function runMigrations(pool) {
       ['tracked_applications', 'status'],
       ['documents', 'storage_path'],
       ['underwriter_reviews', 'pack'],
+      ['profiles', 'onboarding_seen'],
     ];
     const { rows } = await client.query(
       `SELECT table_name, column_name FROM information_schema.columns

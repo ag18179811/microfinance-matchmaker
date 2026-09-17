@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Header from './components/Header.jsx';
 import Footer from './components/Footer.jsx';
 import ChatHistoryDrawer from './components/ChatHistoryDrawer.jsx';
+import OnboardingTour from './components/OnboardingTour.jsx';
 import PreviewFlow from './pages/PreviewFlow.jsx';
 import DescribeBusiness from './pages/DescribeBusiness.jsx';
 import Chat from './pages/Chat.jsx';
@@ -9,6 +10,8 @@ import Results from './pages/Results.jsx';
 import SharedReport from './pages/SharedReport.jsx';
 import { useAuth } from './hooks/useAuth.js';
 import { authedFetch } from './api.js';
+
+const ONBOARDING_SEEN_KEY = 'mm-onboarding-seen';
 
 async function submitApplication(fields, conversationId, onProgress) {
   onProgress?.('saving');
@@ -44,6 +47,38 @@ function AuthedApp() {
   const [conversationId, setConversationId] = useState(null);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [historyError, setHistoryError] = useState(null);
+  const [tourOpen, setTourOpen] = useState(false);
+
+  // Auto-open the guided walkthrough once for a signed-in owner who hasn't
+  // seen it yet (checked server-side so it stays dismissed on any device),
+  // falling back to a local flag so a failed fetch can't cause a repeat
+  // popup on every load.
+  useEffect(() => {
+    if (!user || stage !== 'describe') return;
+    if (localStorage.getItem(ONBOARDING_SEEN_KEY) === '1') return;
+    let cancelled = false;
+    authedFetch('/api/me/prefs')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((prefs) => {
+        if (cancelled || !prefs) return;
+        if (prefs.onboardingSeen) {
+          localStorage.setItem(ONBOARDING_SEEN_KEY, '1');
+        } else {
+          setTourOpen(true);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]);
+
+  function closeTour() {
+    setTourOpen(false);
+    localStorage.setItem(ONBOARDING_SEEN_KEY, '1');
+    if (user) authedFetch('/api/me/onboarding-seen', { method: 'POST' }).catch(() => {});
+  }
 
   function handleStart(description) {
     setInitialDescription(description);
@@ -109,11 +144,12 @@ function AuthedApp() {
     return (
       <>
         <a href="#main" className="skip-link">Skip to main content</a>
-        <Header stage="describe" />
+        <Header stage="describe" onOpenTour={() => setTourOpen(true)} />
         <main className="main" id="main">
           <PreviewFlow onSignIn={signInWithGoogle} />
         </main>
         <Footer />
+        <OnboardingTour open={tourOpen} onClose={closeTour} />
       </>
     );
   }
@@ -127,7 +163,9 @@ function AuthedApp() {
         user={user}
         onSignOut={signOut}
         onOpenHistory={() => setHistoryOpen(true)}
+        onOpenTour={() => setTourOpen(true)}
       />
+      <OnboardingTour open={tourOpen} onClose={closeTour} />
       <ChatHistoryDrawer
         open={historyOpen}
         onClose={() => setHistoryOpen(false)}
