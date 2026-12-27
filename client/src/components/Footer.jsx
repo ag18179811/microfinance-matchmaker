@@ -22,6 +22,7 @@ export default function Footer() {
           <div className="footer-col">
             <div className="footer-col-title">Product</div>
             <a href="#features">Features</a>
+            <a href="/learn">Learn</a>
           </div>
           <div className="footer-col">
             <div className="footer-col-title">Resources</div>

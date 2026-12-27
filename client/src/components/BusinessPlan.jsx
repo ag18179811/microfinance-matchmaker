@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { authedFetch } from '../api.js';
+import { stripMarkdown } from '../cleanText.js';
 
 // A drafted business plan in the standard sections a bank, CDFI, or SBA
 // microloan intermediary expects. Drafted from the funding story +
@@ -85,7 +86,7 @@ export default function BusinessPlan({ applicationId, hint }) {
     }
   }
 
-  const fullText = (sections || []).map((s) => `${s.heading.toUpperCase()}\n${s.body}`).join('\n\n');
+  const fullText = (sections || []).map((s) => `${s.heading.toUpperCase()}\n${stripMarkdown(s.body)}`).join('\n\n');
 
   return (
     <div className="cf-card">
@@ -125,10 +126,10 @@ export default function BusinessPlan({ applicationId, hint }) {
                 {sections.map((s) => (
                   <div className="bc-section bc-tone-ok" key={s.key}>
                     <div className="bc-section-head">
-                      <h3>{s.heading}</h3>
+                      <h3>{stripMarkdown(s.heading)}</h3>
                     </div>
-                    <p className="bc-body">{s.body}</p>
-                    <CopyBtn text={s.body} />
+                    <p className="bc-body">{stripMarkdown(s.body)}</p>
+                    <CopyBtn text={stripMarkdown(s.body)} />
                   </div>
                 ))}
               </div>

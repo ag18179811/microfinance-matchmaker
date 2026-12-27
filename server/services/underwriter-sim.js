@@ -89,7 +89,7 @@ function startPrompt(model) {
     `${PERSONAS[model] || PERSONAS.cdfi_term_loan}\n\n` +
     'You are about to walk this owner through what you, specifically, will be thinking when you open their ' +
     'file. Open the conversation:\n' +
-    '1. One sentence on who you are and what this is (a practice review, not a decision).\n' +
+    '1. One sentence on who you are and that this is practice, not an actual funding decision.\n' +
     '2. Name the 1–3 things about THIS file you most want to dig into, pulled from the cautions, the weak ' +
     "sub-scores, and this business's actual situation. Be specific: reference what they told the interview.\n" +
     '3. If a HARD disqualifier is present (wrong state, a hard time-in-business gate, an excluded industry), ' +

@@ -17,10 +17,10 @@
 
 import { REQUIRED_APPLICATION_FIELDS, DEEP_PROFILE_FIELDS, DEEP_PROFILE_FIELD_ORDER } from '../constants.js';
 
-// A thorough interview usually wraps around here; the hard ceiling in
-// groq-interview.js is 16. Turn count alone shouldn't be able to fill the
+// A typical interview wraps around here; the hard ceiling in
+// groq-interview.js is 10. Turn count alone shouldn't be able to fill the
 // bar, so this is only one weighted input below.
-const SOFT_TARGET_TURNS = 13;
+const SOFT_TARGET_TURNS = 7;
 
 // ownership_demographics is optional and never gates completion, so it's
 // excluded from the "how much of the profile is filled" ratio.
@@ -28,7 +28,7 @@ const SCORED_DEEP_FIELDS = DEEP_PROFILE_FIELD_ORDER.filter((k) => !DEEP_PROFILE_
 
 // Roughly how many distinct business-specific notes a rich interview
 // gathers, past this, extra notes don't move the bar further.
-const NOTES_TARGET = 10;
+const NOTES_TARGET = 6;
 
 const WEIGHTS = { core: 0.34, deep: 0.24, notes: 0.14, turns: 0.28 };
 
@@ -65,7 +65,7 @@ function phaseFor(percent) {
 // done:   whether the interview has declared itself complete this turn
 export function computeInterviewProgress({ fields = {}, notes = [], turnCount = 0, done = false } = {}) {
   if (done) {
-    return { percent: 100, phase: DONE_PHASE };
+    return { percent: 100, phase: DONE_PHASE, canFinishEarly: true };
   }
 
   const coreFilled = REQUIRED_APPLICATION_FIELDS.filter((k) => isFilled(fields[k])).length;
@@ -85,5 +85,13 @@ export function computeInterviewProgress({ fields = {}, notes = [], turnCount = 
 
   const percent = Math.max(MIN_PERCENT, Math.min(MAX_PERCENT_BEFORE_DONE, Math.round(blended * 100)));
 
-  return { percent, phase: phaseFor(percent) };
+  // The percent above is a blended average across four signals, so it can
+  // cross the "ready to wrap up" threshold while a single hard-required
+  // field (e.g. industry) is still missing, other signals compensate in
+  // the blend. The "finish early" escape hatch must gate on this instead
+  // of the percent, or /finish 409s on a button the UI just told them to
+  // press.
+  const canFinishEarly = coreFilled === REQUIRED_APPLICATION_FIELDS.length;
+
+  return { percent, phase: phaseFor(percent), canFinishEarly };
 }

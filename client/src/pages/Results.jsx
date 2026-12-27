@@ -11,9 +11,32 @@ import CashflowProjection from '../components/CashflowProjection.jsx';
 import DocumentVault from '../components/DocumentVault.jsx';
 import NextStep from '../components/NextStep.jsx';
 import BusinessPlan from '../components/BusinessPlan.jsx';
-import ResultsNav from '../components/ResultsNav.jsx';
+import { stripMarkdown } from '../cleanText.js';
 import { useCallback, useEffect, useState } from 'react';
 import { authedFetch } from '../api.js';
+
+function CheckIcon() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 14 14" fill="none" style={{ marginRight: '0.3rem', verticalAlign: '-1px' }}>
+      <path d="M2.5 7.2l2.8 2.8L11.5 3.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+// Each tab maps to the same grouping this page has always used; only the
+// navigation mechanism changed (click-to-switch instead of one long scroll
+// with jump links). `hidden` keeps every tab's content mounted so none of
+// its data-fetching effects re-run on every switch, same network behavior
+// as before, just one tab's content visible at a time.
+const TABS = [
+  { id: 'standing', label: 'Where you stand' },
+  { id: 'raise', label: 'Raise your score' },
+  { id: 'fundingplan', label: 'Funding plan' },
+  { id: 'applications', label: 'Your applications' },
+  { id: 'story', label: 'Funding story' },
+  { id: 'prep', label: 'Prep documents' },
+  { id: 'lenders', label: 'Programs' },
+];
 
 const READINESS_FACTORS = [
   { key: 'timeInBusiness', label: 'Time in business', blurb: 'Longer operating history lowers lender risk.' },
@@ -78,13 +101,6 @@ function linkHost(url) {
   }
 }
 
-const HELP_MODE_ICON = {
-  organizer: '⚡',
-  demystifier: '🧭',
-  rebuilder: '🌱',
-  strategist: '🔄',
-};
-
 // Stable per-program key for tracking. Name-derived (not a row id) so a
 // tracked program stays tracked across a re-search. Kept identical to the
 // server copy `programKey` in server/routes/match.js.
@@ -107,6 +123,9 @@ export default function Results({ results, conversationId, onResultsUpdate }) {
   const [docsVersion, setDocsVersion] = useState(0);
   const [shareState, setShareState] = useState('idle'); // idle | working | copied
   const [rediscoverState, setRediscoverState] = useState('idle'); // idle | working | done | throttled
+  const [activeTab, setActiveTab] = useState('standing');
+
+  const visibleTabs = TABS.filter((t) => t.id !== 'fundingplan' || matches.length > 1);
 
   async function rediscover() {
     if (rediscoverState === 'working') return;
@@ -185,7 +204,15 @@ export default function Results({ results, conversationId, onResultsUpdate }) {
         <div className="results-header-actions">
           {applicationId && (
             <button type="button" className="btn btn-secondary btn-sm" onClick={shareReport} disabled={shareState === 'working'}>
-              {shareState === 'copied' ? '✓ Link copied' : shareState === 'working' ? '…' : 'Share report'}
+              {shareState === 'copied' ? (
+                <>
+                  <CheckIcon /> Link copied
+                </>
+              ) : shareState === 'working' ? (
+                'Copying…'
+              ) : (
+                'Share report'
+              )}
             </button>
           )}
           <button type="button" className="btn btn-secondary btn-sm results-print-btn" onClick={() => window.print()}>
@@ -203,102 +230,120 @@ export default function Results({ results, conversationId, onResultsUpdate }) {
 
       {helpMode && (
         <div className={`help-mode-banner help-mode-${helpMode.mode}`}>
-          <span className="help-mode-icon" aria-hidden="true">{HELP_MODE_ICON[helpMode.mode] || '•'}</span>
+          <span className="help-mode-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 16 16" fill="none">
+              <circle cx="8" cy="8" r="6.5" stroke="currentColor" strokeWidth="1.4" />
+              <path d="M10.3 5.7l-1.6 3.3-3.3 1.6 1.6-3.3 3.3-1.6z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
+            </svg>
+          </span>
           <div>
-            <div className="help-mode-headline">{helpMode.headline}</div>
-            <p className="help-mode-blurb">{helpMode.blurb}</p>
+            <div className="help-mode-headline">{stripMarkdown(helpMode.headline)}</div>
+            <p className="help-mode-blurb">{stripMarkdown(helpMode.blurb)}</p>
           </div>
         </div>
       )}
 
       <NextStep readinessScore={readinessScore} helpMode={helpMode} matches={matches} tracked={tracked} />
 
-      <ResultsNav />
-
-      <div className="stat-row" id="standing">
-        <div className="stat-card gauge-card">
-          <ScoreGauge value={readinessScore} />
-          <div className="gauge-copy">
-            <div className="stat-value">{readinessScore}/100</div>
-            <div className="stat-label">Readiness score</div>
-          </div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-value">{matches.length}</div>
-          <div className="stat-label">Matched programs</div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-value">{matches.length > 0 ? `${topMatch}%` : 'n/a'}</div>
-          <div className="stat-label">Top match strength</div>
-        </div>
+      <div className="results-tabs" role="tablist" aria-label="Results sections">
+        {visibleTabs.map((t) => (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === t.id}
+            key={t.id}
+            className={`results-tab${activeTab === t.id ? ' results-tab-active' : ''}`}
+            onClick={() => setActiveTab(t.id)}
+          >
+            {t.label}
+          </button>
+        ))}
       </div>
 
-      <div className="coaching-card">
-        <div className="coaching-header">Coaching notes</div>
-        <div className="coaching-body">{aiSummary}</div>
-      </div>
-
-      {subScores && (
-        <div className="breakdown-card">
-          <div className="breakdown-header">
-            <h2 className="section-title" style={{ marginBottom: 0 }}>
-              How your readiness score breaks down
-            </h2>
-            <p className="breakdown-subtitle">Five factors, weighted evenly. This is the actual math behind the {readinessScore}/100 above.</p>
-          </div>
-          <div className="breakdown-grid">
-            {READINESS_FACTORS.map((factor) => {
-              const value = subScores[factor.key] ?? 0;
-              return (
-                <div className="breakdown-row" key={factor.key}>
-                  <div className="breakdown-row-top">
-                    <span className="breakdown-label">{factor.label}</span>
-                    <span className="breakdown-value" style={{ color: factorColor(value) }}>
-                      {value}/100
-                    </span>
-                  </div>
-                  <div className="breakdown-bar-track">
-                    <div className="breakdown-bar-fill" style={{ width: `${value}%`, background: factorColor(value) }} />
-                  </div>
-                  <p className="breakdown-blurb">{factor.blurb}</p>
-                </div>
-              );
-            })}
-          </div>
-          {subScores.answerQualityConcerns?.length > 0 && (
-            <div className="quality-concerns">
-              <p className="quality-concerns-title">Why your answer credibility score is lower:</p>
-              <ul>
-                {subScores.answerQualityConcerns.map((concern) => (
-                  <li key={concern}>{concern}</li>
-                ))}
-              </ul>
+      <div id="standing" hidden={activeTab !== 'standing'}>
+        <div className="stat-row">
+          <div className="stat-card gauge-card">
+            <ScoreGauge value={readinessScore} />
+            <div className="gauge-copy">
+              <div className="stat-value">{readinessScore}/100</div>
+              <div className="stat-label">Readiness score</div>
             </div>
-          )}
+          </div>
+          <div className="stat-card">
+            <div className="stat-value">{matches.length}</div>
+            <div className="stat-label">Matched programs</div>
+          </div>
+          <div className="stat-card">
+            <div className="stat-value">{matches.length > 0 ? `${topMatch}%` : 'n/a'}</div>
+            <div className="stat-label">Top match strength</div>
+          </div>
         </div>
-      )}
 
-      <div id="raise">{applicationId && <ImprovementPlan applicationId={applicationId} />}</div>
+        <div className="coaching-card">
+          <div className="coaching-header">Coaching notes</div>
+          <div className="coaching-body">{stripMarkdown(aiSummary)}</div>
+        </div>
 
-      {helpMode?.mode === 'rebuilder' && <AdvisorBridge prominent />}
-
-      {applicationId && <WhatIfSimulator applicationId={applicationId} />}
-
-      <div className="results-phase">
-        <span className="results-phase-line" />
-        <span className="results-phase-label">Now prepare to apply</span>
-        <span className="results-phase-line" />
+        {subScores && (
+          <div className="breakdown-card">
+            <div className="breakdown-header">
+              <h2 className="section-title" style={{ marginBottom: 0 }}>
+                How your readiness score breaks down
+              </h2>
+              <p className="breakdown-subtitle">Five factors, weighted evenly. This is the actual math behind the {readinessScore}/100 above.</p>
+            </div>
+            <div className="breakdown-grid">
+              {READINESS_FACTORS.map((factor) => {
+                const value = subScores[factor.key] ?? 0;
+                return (
+                  <div className="breakdown-row" key={factor.key}>
+                    <div className="breakdown-row-top">
+                      <span className="breakdown-label">{factor.label}</span>
+                      <span className="breakdown-value" style={{ color: factorColor(value) }}>
+                        {value}/100
+                      </span>
+                    </div>
+                    <div className="breakdown-bar-track">
+                      <div className="breakdown-bar-fill" style={{ width: `${value}%`, background: factorColor(value) }} />
+                    </div>
+                    <p className="breakdown-blurb">{factor.blurb}</p>
+                  </div>
+                );
+              })}
+            </div>
+            {subScores.answerQualityConcerns?.length > 0 && (
+              <div className="quality-concerns">
+                <p className="quality-concerns-title">Why your answer credibility score is lower:</p>
+                <ul>
+                  {subScores.answerQualityConcerns.map((concern) => (
+                    <li key={concern}>{concern}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
-      <div id="fundingplan">{applicationId && matches.length > 1 && <FundingPlan applicationId={applicationId} />}</div>
+      <div id="raise" hidden={activeTab !== 'raise'}>
+        {applicationId && <ImprovementPlan applicationId={applicationId} />}
+        {helpMode?.mode === 'rebuilder' && <AdvisorBridge prominent />}
+        {applicationId && <WhatIfSimulator applicationId={applicationId} />}
+      </div>
 
-      <div id="applications">
+      <div id="fundingplan" hidden={activeTab !== 'fundingplan'}>
+        {applicationId && matches.length > 1 && <FundingPlan applicationId={applicationId} />}
+      </div>
+
+      <div id="applications" hidden={activeTab !== 'applications'}>
         {applicationId && <Tracker applicationId={applicationId} tracked={tracked} onChange={refreshTracked} />}
       </div>
 
-      <div id="story">{applicationId && <BusinessCase applicationId={applicationId} onProfileSynced={onResultsUpdate} />}</div>
+      <div id="story" hidden={activeTab !== 'story'}>
+        {applicationId && <BusinessCase applicationId={applicationId} onProfileSynced={onResultsUpdate} />}
+      </div>
 
-      <div id="prep">
+      <div id="prep" hidden={activeTab !== 'prep'}>
       {applicationId && <CashflowProjection applicationId={applicationId} />}
 
       {applicationId && (
@@ -315,7 +360,7 @@ export default function Results({ results, conversationId, onResultsUpdate }) {
       {applicationId && <DocumentVault applicationId={applicationId} onChange={() => setDocsVersion((v) => v + 1)} />}
       </div>
 
-      <div id="lenders">
+      <div id="lenders" hidden={activeTab !== 'lenders'}>
       {applicationId && matches.length > 0 && <LenderPrep applicationId={applicationId} refreshSignal={docsVersion} />}
 
       <div className="section-title-row">
@@ -327,11 +372,15 @@ export default function Results({ results, conversationId, onResultsUpdate }) {
             onClick={rediscover}
             disabled={rediscoverState === 'working'}
           >
-            {rediscoverState === 'working'
-              ? 'Searching…'
-              : rediscoverState === 'done'
-                ? '✓ Search refreshed'
-                : 'Search again'}
+            {rediscoverState === 'working' ? (
+              'Searching…'
+            ) : rediscoverState === 'done' ? (
+              <>
+                <CheckIcon /> Search refreshed
+              </>
+            ) : (
+              'Search again'
+            )}
           </button>
         )}
       </div>
@@ -479,7 +528,13 @@ export default function Results({ results, conversationId, onResultsUpdate }) {
                     className={`lender-track-btn ${trackedKeys.has(lenderKeyOf(m)) ? 'is-tracked' : ''}`}
                     onClick={() => toggleTrack(m)}
                   >
-                    {trackedKeys.has(lenderKeyOf(m)) ? '✓ Tracking this' : '+ Track this program'}
+                    {trackedKeys.has(lenderKeyOf(m)) ? (
+                      <>
+                        <CheckIcon /> Tracking this
+                      </>
+                    ) : (
+                      '+ Track this program'
+                    )}
                   </button>
                 )}
               </div>

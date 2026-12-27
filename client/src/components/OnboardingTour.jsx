@@ -17,13 +17,13 @@ const STEPS = [
   {
     kicker: 'Step 1',
     title: 'Describe your business, once',
-    body: "Type a few sentences about your business in plain English. The adaptive interview fills in whatever you didn't already cover, in a short back-and-forth, not a form with forty fields.",
+    body: "Type a few sentences about your business in plain English. The adaptive interview fills in whatever you didn't already cover in a short back-and-forth, nothing like a form with forty fields.",
     Visual: InterviewVisual,
   },
   {
     kicker: 'Step 2',
     title: 'Get your readiness score and matches',
-    body: 'Once the interview is done, your funding readiness is scored on five factors, and a live web search finds CDFI, city, county, grant, and nonprofit programs matched to your specific situation, not a fixed list.',
+    body: 'Once the interview is done, your funding readiness is scored on five factors, and a live web search finds CDFI, city, county, grant, and nonprofit programs matched to your specific situation instead of pulling from a fixed list.',
     Visual: ScoreVisual,
   },
   {

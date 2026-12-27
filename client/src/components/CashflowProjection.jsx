@@ -139,7 +139,7 @@ export default function CashflowProjection({ applicationId }) {
         <div className="cf-body" id="cf-panel" role="region" aria-label="12-month cash-flow projection">
           <p className="cf-disclaimer">
             Every number here is an estimate built from your revenue, revenue pattern, and requested amount.
-            Replace each with your real figures before you submit. This is a scaffold, not a forecast.
+            Replace each with your own figures before you submit. This is a starting scaffold to build on.
           </p>
 
           <div className="cf-starting">

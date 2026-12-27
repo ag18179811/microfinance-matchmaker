@@ -130,7 +130,13 @@ export default function WhatIfSimulator({ applicationId }) {
     runSim(snapshot);
   }
 
-  if (!ready || !sim || !values || !snapshot) return null;
+  if (!ready || !sim || !values || !snapshot) {
+    return (
+      <div className="whatif-card">
+        <div className="lp-loading"><span className="status-spinner" /> <span>Loading the what-if simulator…</span></div>
+      </div>
+    );
+  }
 
   const changed = LEVERS.some(({ key }) => values[key] !== snapshot[key]);
   const scoreDelta = sim.readinessScore - sim.baseline.readinessScore;

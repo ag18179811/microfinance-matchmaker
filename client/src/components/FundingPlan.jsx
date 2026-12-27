@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { authedFetch } from '../api.js';
+import { stripMarkdown } from '../cleanText.js';
 
 // "How to actually get to $X": the capital stack (which programs cover
 // how much) and the order to pursue them. Hidden when there's nothing
@@ -34,7 +35,25 @@ export default function FundingPlan({ applicationId }) {
     })();
   }, [applicationId]);
 
-  if (state !== 'ready' || !plan) return null;
+  if (state === 'loading') {
+    return (
+      <div className="fp-card">
+        <div className="lp-loading"><span className="status-spinner" /> <span>Building your funding plan…</span></div>
+      </div>
+    );
+  }
+
+  if (state !== 'ready' || !plan) {
+    return (
+      <div className="fp-card">
+        <h2 className="section-title" style={{ marginBottom: '0.5rem' }}>Funding plan</h2>
+        <div className="empty-state">
+          There's no capital stack to show yet, usually because one matched program already covers your full
+          ask on its own. If your ask or your matches change, check back here.
+        </div>
+      </div>
+    );
+  }
 
   const orderIndex = (name) => plan.order.indexOf(name);
 
@@ -59,8 +78,8 @@ export default function FundingPlan({ applicationId }) {
                     {p.speculative && <span className="fp-if"> if awarded</span>}
                   </span>
                 </div>
-                {p.timeline && <p className="fp-piece-timeline">{p.timeline}</p>}
-                {p.note && <p className="fp-piece-note">{p.note}</p>}
+                {p.timeline && <p className="fp-piece-timeline">{stripMarkdown(p.timeline)}</p>}
+                {p.note && <p className="fp-piece-note">{stripMarkdown(p.note)}</p>}
                 {p.verdictTiming && (
                   <span className={`fp-timing fp-timing-${p.verdictTiming}`}>
                     reviewer said: {p.verdictTiming === 'now' ? 'apply now' : p.verdictTiming === 'soon' ? 'almost ready' : 'build up first'}
@@ -78,7 +97,7 @@ export default function FundingPlan({ applicationId }) {
         </p>
       )}
 
-      {plan.rationale && <div className="fp-rationale">{plan.rationale}</div>}
+      {plan.rationale && <div className="fp-rationale">{stripMarkdown(plan.rationale)}</div>}
     </div>
   );
 }

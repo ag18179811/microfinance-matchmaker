@@ -8,6 +8,7 @@ import DescribeBusiness from './pages/DescribeBusiness.jsx';
 import Chat from './pages/Chat.jsx';
 import Results from './pages/Results.jsx';
 import SharedReport from './pages/SharedReport.jsx';
+import Learn from './pages/Learn.jsx';
 import { useAuth } from './hooks/useAuth.js';
 import { authedFetch } from './api.js';
 
@@ -137,6 +138,28 @@ function AuthedApp() {
       <div className="hero">
         <div className="spinner" />
       </div>
+    );
+  }
+
+  // A real, standalone page (own URL, works signed in or out), not a tab
+  // bolted onto the main flow.
+  if (typeof window !== 'undefined' && window.location.pathname.replace(/\/$/, '') === '/learn') {
+    return (
+      <>
+        <a href="#main" className="skip-link">Skip to main content</a>
+        <Header
+          stage="learn"
+          user={user}
+          onSignOut={signOut}
+          onOpenTour={() => setTourOpen(true)}
+          onLogoClick={() => { window.location.href = '/'; }}
+        />
+        <main className="main" id="main">
+          <Learn />
+        </main>
+        <Footer />
+        <OnboardingTour open={tourOpen} onClose={closeTour} />
+      </>
     );
   }
 

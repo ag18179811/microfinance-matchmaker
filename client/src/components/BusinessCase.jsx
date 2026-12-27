@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { authedFetch } from '../api.js';
+import { stripMarkdown } from '../cleanText.js';
 
 // The Living Business Case: a first-person funding narrative drafted from
 // the interview, refined only by conversation. No forms, no blank fields:
@@ -189,7 +190,7 @@ export default function BusinessCase({ applicationId, onProfileSynced }) {
     inputRef.current?.focus();
   }
 
-  const fullText = sections.map((s) => `${s.heading}\n${s.body}`).join('\n\n');
+  const fullText = sections.map((s) => `${s.heading}\n${stripMarkdown(s.body)}`).join('\n\n');
 
   if (state === 'loading') {
     return (
@@ -263,7 +264,7 @@ export default function BusinessCase({ applicationId, onProfileSynced }) {
           <div className="bc-chip-row">
             {assumptions.map((a) => (
               <button type="button" key={a.id} className="bc-chip" onClick={() => useAssumption(a.text)}>
-                {a.text}
+                {stripMarkdown(a.text)}
               </button>
             ))}
           </div>
@@ -276,11 +277,11 @@ export default function BusinessCase({ applicationId, onProfileSynced }) {
           return (
             <div className={`bc-section bc-tone-${cm.tone}`} key={s.key}>
               <div className="bc-section-head">
-                <h3>{s.heading}</h3>
+                <h3>{stripMarkdown(s.heading)}</h3>
                 <span className={`bc-badge bc-badge-${cm.tone}`}>{cm.label}</span>
               </div>
-              <p className="bc-body">{s.body}</p>
-              <CopyButton text={s.body} small />
+              <p className="bc-body">{stripMarkdown(s.body)}</p>
+              <CopyButton text={stripMarkdown(s.body)} small />
             </div>
           );
         })}
@@ -353,7 +354,7 @@ export default function BusinessCase({ applicationId, onProfileSynced }) {
           {[...history].reverse().map((h, i) => (
             <li key={i}>
               <span className="bc-log-when">{new Date(h.at).toLocaleString()}</span>
-              {h.summary}
+              {stripMarkdown(h.summary)}
             </li>
           ))}
         </ul>

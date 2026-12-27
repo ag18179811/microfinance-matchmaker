@@ -8,6 +8,8 @@ import { reasonAboutTurn } from '../services/openai-interview-reason.js';
 import { nextFallbackTurn, coerceFallbackAnswer } from '../services/interview-fallback.js';
 import { generateFollowUpReply } from '../services/groq-followup.js';
 import { computeInterviewProgress } from '../services/interview-progress.js';
+import { extractTextFromImage } from '../services/image-extract.js';
+import { transcribeAudio } from '../services/groq-transcribe.js';
 import { loadResults, loadSubScores } from './match.js';
 import { DEEP_PROFILE_FIELDS, REQUIRED_APPLICATION_FIELDS } from '../constants.js';
 
@@ -434,6 +436,8 @@ router.post('/:id/attachments', handleUpload, async (req, res) => {
     } finally {
       await parser?.destroy();
     }
+  } else {
+    extractedText = await extractTextFromImage({ buffer, mimeType: mimetype });
   }
 
   await pool.query(
@@ -443,6 +447,28 @@ router.post('/:id/attachments', handleUpload, async (req, res) => {
   );
 
   res.status(201).json({ filename: originalname, textExtracted: extractedText !== null });
+});
+
+const uploadAudio = multer({ storage: multer.memoryStorage(), limits: { fileSize: 15 * 1024 * 1024 } });
+
+// Voice input: records a spoken answer and returns the transcribed text, so
+// the owner can speak instead of type. Stateless by design, no conversation
+// id needed, the caller drops the returned text into the normal reply flow.
+router.post('/transcribe', (req, res, next) => {
+  uploadAudio.single('audio')(req, res, (err) => {
+    if (err) return res.status(400).json({ error: err.message || 'Upload failed' });
+    next();
+  });
+}, async (req, res) => {
+  if (!req.file) return res.status(400).json({ error: 'audio is required' });
+  const result = await transcribeAudio({
+    apiKey: process.env.GROQ_API_KEY,
+    buffer: req.file.buffer,
+    filename: req.file.originalname,
+    mimeType: req.file.mimetype,
+  });
+  if (!result.ok) return res.status(502).json({ error: "Couldn't transcribe that. Try typing instead." });
+  res.json({ text: result.text });
 });
 
 export default router;

@@ -1,10 +1,7 @@
 import { useRef, useState } from 'react';
 import FeatureTour from '../components/FeatureTour.jsx';
 
-const PLACEHOLDER =
-  "Describe your business. For example: I run a coffee shop in Austin, TX. We've been open " +
-  "about 3 years, do roughly $180,000 a year in revenue, and I'm looking for $20,000 " +
-  'to buy a new espresso machine and renovate the seating area.';
+const PLACEHOLDER = 'Describe your business, your location, and what you need funding for.';
 
 export default function DescribeBusiness({ onStart }) {
   const [description, setDescription] = useState('');

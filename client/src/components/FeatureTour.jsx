@@ -81,7 +81,7 @@ export function UnderwriterVisual() {
         Your cash flow shows two months with a negative balance. Walk me through what happened there.
       </div>
       <div className="feat-chat-msg feat-chat-msg-user">
-        Both were oven repairs, one-time costs, not a pattern.
+        Both were oven repairs, one-time costs that won't repeat.
       </div>
     </div>
   );
@@ -91,7 +91,7 @@ const FEATURES = [
   {
     tabLabel: 'Interview',
     kicker: 'Before the match',
-    title: 'One conversation, not a form',
+    title: 'One conversation, start to finish',
     body: "Describe your business in plain English. The interview only asks about what you didn't already cover, and a half-finished conversation picks up right where you left off.",
     Visual: InterviewVisual,
   },
@@ -99,14 +99,14 @@ const FEATURES = [
     tabLabel: 'Readiness score',
     kicker: 'At the match',
     title: 'A score you can see the reasons for',
-    body: 'Readiness is scored on five factors, revenue, time in business, credit, cash flow, and profile completeness, all on fixed rules, not a model. Every point gained or lost has a stated reason.',
+    body: 'Readiness is scored on five factors, revenue, time in business, credit, cash flow, and profile completeness, entirely on fixed, written rules. Every point gained or lost has a stated reason.',
     Visual: ScoreVisual,
   },
   {
     tabLabel: 'Improvement plan',
     kicker: 'At the match',
-    title: 'A real plan to raise the number',
-    body: 'Every lever comes with its actual projected impact: the scoring engine re-run with that one change applied, not a guess at what might help.',
+    title: 'A concrete plan to raise the number',
+    body: "Every lever comes with its actual projected impact: the scoring engine re-run with that one change applied, so you know the effect before you put in the work.",
     Visual: ImprovementVisual,
   },
   {
@@ -127,7 +127,7 @@ const FEATURES = [
     tabLabel: 'Underwriter practice',
     kicker: 'After the match',
     title: 'Practice with the actual reviewer',
-    body: "A practice review held as that specific program's reviewer, a CDFI cash-flow analyst or an SBA-intermediary counselor, grounded in your file's real cautions. You leave with prepared answers.",
+    body: "A practice review held as that specific program's reviewer, a CDFI cash-flow analyst or an SBA-intermediary counselor, grounded in the specific cautions already in your file. You leave with prepared answers.",
     Visual: UnderwriterVisual,
   },
 ];

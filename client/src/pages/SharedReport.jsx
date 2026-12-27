@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { apiUrl } from '../api.js';
 import ScoreGauge from '../components/ScoreGauge.jsx';
+import { stripMarkdown } from '../cleanText.js';
 
 const FACTOR_LABELS = {
   timeInBusiness: 'Time in business',
@@ -67,8 +68,8 @@ export default function SharedReport({ token }) {
         {data.helpMode && (
           <div className={`help-mode-banner help-mode-${data.helpMode.mode}`}>
             <div>
-              <div className="help-mode-headline">{data.helpMode.headline}</div>
-              <p className="help-mode-blurb">{data.helpMode.blurb}</p>
+              <div className="help-mode-headline">{stripMarkdown(data.helpMode.headline)}</div>
+              <p className="help-mode-blurb">{stripMarkdown(data.helpMode.blurb)}</p>
             </div>
           </div>
         )}
@@ -89,8 +90,8 @@ export default function SharedReport({ token }) {
 
         {data.aiSummary && (
           <div className="coaching-card">
-            <div className="coaching-header">AI Coaching Summary</div>
-            <div className="coaching-body">{data.aiSummary}</div>
+            <div className="coaching-header">Coaching notes</div>
+            <div className="coaching-body">{stripMarkdown(data.aiSummary)}</div>
           </div>
         )}
 
@@ -120,9 +121,9 @@ export default function SharedReport({ token }) {
               {data.fundingStory.map((s) => (
                 <div className="bc-section bc-tone-ok" key={s.heading}>
                   <div className="bc-section-head">
-                    <h3>{s.heading}</h3>
+                    <h3>{stripMarkdown(s.heading)}</h3>
                   </div>
-                  <p className="bc-body">{s.body}</p>
+                  <p className="bc-body">{stripMarkdown(s.body)}</p>
                 </div>
               ))}
             </div>
@@ -147,7 +148,7 @@ export default function SharedReport({ token }) {
                 </div>
               ))}
             </div>
-            {data.fundingPlan.rationale && <div className="fp-rationale">{data.fundingPlan.rationale}</div>}
+            {data.fundingPlan.rationale && <div className="fp-rationale">{stripMarkdown(data.fundingPlan.rationale)}</div>}
           </div>
         )}
 

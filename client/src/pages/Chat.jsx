@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { authedFetch } from '../api.js';
+import { stripMarkdown } from '../cleanText.js';
 
 // All answer validation now happens server-side (services/groq-interview.js
 // and interview-fallback.js). The client just renders whatever question
@@ -123,6 +124,8 @@ export default function Chat({ initialDescription, resumeConversationId, onCompl
   const [inputValue, setInputValue] = useState('');
   const [inputDisabled, setInputDisabled] = useState(true);
   const [uploading, setUploading] = useState(false);
+  const [recording, setRecording] = useState(false);
+  const [transcribing, setTranscribing] = useState(false);
   const [retry, setRetry] = useState(null);
   const [progress, setProgress] = useState({ percent: 3, phase: 'Getting started' });
   const bottomRef = useRef(null);
@@ -131,6 +134,8 @@ export default function Chat({ initialDescription, resumeConversationId, onCompl
   const startedRef = useRef(false);
   const thinkingStartRef = useRef(null);
   const thinkingIntervalRef = useRef(null);
+  const mediaRecorderRef = useRef(null);
+  const audioChunksRef = useRef([]);
 
   function addMessage(role, text, extra = {}) {
     const id = nextId();
@@ -195,6 +200,7 @@ export default function Chat({ initialDescription, resumeConversationId, onCompl
   useEffect(() => {
     return () => {
       if (thinkingIntervalRef.current) clearInterval(thinkingIntervalRef.current);
+      if (mediaRecorderRef.current?.state === 'recording') mediaRecorderRef.current.stop();
     };
   }, []);
 
@@ -392,6 +398,46 @@ export default function Chat({ initialDescription, resumeConversationId, onCompl
     }
   }
 
+  async function toggleRecording() {
+    if (recording) {
+      mediaRecorderRef.current?.stop();
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const recorder = new MediaRecorder(stream);
+      audioChunksRef.current = [];
+      recorder.ondataavailable = (e) => {
+        if (e.data.size > 0) audioChunksRef.current.push(e.data);
+      };
+      recorder.onstop = async () => {
+        stream.getTracks().forEach((t) => t.stop());
+        setRecording(false);
+        const blob = new Blob(audioChunksRef.current, { type: recorder.mimeType || 'audio/webm' });
+        if (blob.size < 1000) return; // too short to be a real answer, skip the round trip
+        setTranscribing(true);
+        try {
+          const form = new FormData();
+          form.append('audio', blob, 'answer.webm');
+          const res = await authedFetch('/api/interview/transcribe', { method: 'POST', body: form });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || "Couldn't transcribe that");
+          setInputValue((prev) => (prev.trim() ? `${prev.trim()} ${data.text}` : data.text));
+          inputRef.current?.focus();
+        } catch (err) {
+          addMessage('system', `Couldn't transcribe that (${err.message}). Try typing instead.`);
+        } finally {
+          setTranscribing(false);
+        }
+      };
+      mediaRecorderRef.current = recorder;
+      recorder.start();
+      setRecording(true);
+    } catch {
+      addMessage('system', "Couldn't access your microphone. Check your browser's permission settings and try again.");
+    }
+  }
+
   return (
     <div className="chat-page">
       <div className="chat-messages" role="log" aria-live="polite" aria-label="Conversation">
@@ -416,7 +462,7 @@ export default function Chat({ initialDescription, resumeConversationId, onCompl
               )}
               <div className="chat-msg-col">
                 <div className={`chat-msg ${m.role === 'ai' ? 'chat-msg-ai' : 'chat-msg-user'} ${m.isError ? 'chat-msg-error' : ''}`}>
-                  {m.text}
+                  {m.role === 'ai' ? stripMarkdown(m.text) : m.text}
                 </div>
 
                 <ThinkingChain reasoningSteps={m.reasoningSteps} thinkingSeconds={m.thinkingSeconds} source={m.source} />
@@ -446,7 +492,10 @@ export default function Chat({ initialDescription, resumeConversationId, onCompl
                       onClick={triggerFilePicker}
                       disabled={uploading || inputDisabled || !isActive}
                     >
-                      📎 Attach a file
+                      <svg width="13" height="13" viewBox="0 0 16 16" fill="none" style={{ marginRight: '0.35rem' }}>
+                        <path d="M11.5 2.5l-6 6a2.5 2.5 0 003.5 3.5l6-6a4 4 0 00-5.5-5.5l-6 6a5.5 5.5 0 007.8 7.8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                      Attach a file
                     </button>
                   </div>
                 )}
@@ -469,7 +518,7 @@ export default function Chat({ initialDescription, resumeConversationId, onCompl
       <div className="chat-composer">
         <MatchProgress percent={progress.percent} phase={progress.phase} />
 
-        {progress.percent >= 80 && progress.percent < 100 && !inputDisabled && (
+        {progress.canFinishEarly && progress.percent < 100 && !inputDisabled && (
           <div className="chat-finish-early">
             <span>Enough for a first match?</span>
             <button type="button" className="chat-finish-btn" onClick={finishEarly}>
@@ -480,15 +529,40 @@ export default function Chat({ initialDescription, resumeConversationId, onCompl
 
         <form className="chat-input-bar" onSubmit={handleSubmit}>
           <div className="chat-input-inner">
+            <button
+              type="button"
+              className="chat-icon-btn"
+              onClick={triggerFilePicker}
+              disabled={uploading || inputDisabled || !conversationId}
+              aria-label="Attach a photo or PDF"
+              title="Attach a photo or PDF"
+            >
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                <path d="M11.5 2.5l-6 6a2.5 2.5 0 003.5 3.5l6-6a4 4 0 00-5.5-5.5l-6 6a5.5 5.5 0 007.8 7.8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
             <textarea
               ref={inputRef}
               rows="1"
               value={inputValue}
               onChange={(e) => setInputValue(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder={inputDisabled ? 'Waiting…' : 'Type your answer…'}
+              placeholder={inputDisabled ? 'Waiting…' : transcribing ? 'Transcribing…' : 'Type or record your answer…'}
               disabled={inputDisabled}
             />
+            <button
+              type="button"
+              className={`chat-icon-btn${recording ? ' is-recording' : ''}`}
+              onClick={toggleRecording}
+              disabled={inputDisabled || transcribing}
+              aria-label={recording ? 'Stop recording' : 'Record your answer'}
+              title={recording ? 'Stop recording' : 'Record your answer'}
+            >
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                <rect x="6" y="1.5" width="4" height="7.5" rx="2" stroke="currentColor" strokeWidth="1.4" />
+                <path d="M3.5 7.5a4.5 4.5 0 009 0M8 13.5v1.3" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+              </svg>
+            </button>
             <button className="send-btn" type="submit" disabled={inputDisabled || !inputValue.trim()} aria-label="Send">
               <svg viewBox="0 0 24 24" fill="none">
                 <path d="M12 19V5M12 5l-6 6M12 5l6 6" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />

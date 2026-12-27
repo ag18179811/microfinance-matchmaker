@@ -134,11 +134,11 @@ export function scoreLenderMatch(lender, application) {
   const isGrant = lender.funding_type === 'grant';
 
   if (isGrant) {
-    reasons.push('This is a grant: funding you keep, not a loan to repay');
+    reasons.push("This is a grant: you keep the funding, there's nothing to repay");
     if (Number.isFinite(max) && max > 0) {
       reasons.push(`Awards run up to $${max.toLocaleString()}${min > 0 ? ` (from $${min.toLocaleString()})` : ''}`);
     }
-    cautions.push('Grants are competitive and awarded on a cycle. Treat it as a bonus to pursue, not a sure thing');
+    cautions.push("Grants are competitive and awarded on a cycle. Treat it as a bonus to pursue, never a guarantee");
   } else if (loanFit.score === 100 && !loanFit.edge) {
     reasons.push(`Your $${requested.toLocaleString()} request comfortably fits this lender's $${min.toLocaleString()}–$${Number.isFinite(max) ? max.toLocaleString() : 'no max'} range`);
   } else if (loanFit.edge) {

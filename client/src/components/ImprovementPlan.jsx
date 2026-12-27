@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { authedFetch } from '../api.js';
+import { stripMarkdown } from '../cleanText.js';
 
 // "How to raise your score": the prioritized levers actually dragging this
 // application down, each with a real projected impact (the server re-ran the
@@ -53,15 +54,33 @@ export default function ImprovementPlan({ applicationId }) {
     })();
   }, [applicationId]);
 
-  if (state !== 'ready' || !plan) return null;
+  if (state === 'loading') {
+    return (
+      <div className="ip-card">
+        <div className="lp-loading"><span className="status-spinner" /> <span>Finding ways to raise your score…</span></div>
+      </div>
+    );
+  }
+
+  if (state !== 'ready' || !plan) {
+    return (
+      <div className="ip-card">
+        <h2 className="section-title" style={{ marginBottom: '0.5rem' }}>How to raise your score</h2>
+        <div className="empty-state">
+          No clear lever stands out to improve right now, your profile is already solid on the factors that
+          move the number. Check back after a rematch if your numbers or situation change.
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="ip-card">
       <div className="breakdown-header">
         <h2 className="section-title" style={{ marginBottom: 0 }}>How to raise your score</h2>
         <p className="breakdown-subtitle">
-          The levers actually holding you back, most impactful first. Each projection is your score re-run with
-          that one change applied: real math, not a guess.
+          The levers actually holding you back, most impactful first. Each projection re-runs your score with
+          that one change applied.
         </p>
       </div>
 
@@ -70,11 +89,11 @@ export default function ImprovementPlan({ applicationId }) {
           <li className="ip-item" key={it.key}>
             <div className="ip-item-head">
               <span className="ip-rank">{i + 1}</span>
-              <h3>{it.title}</h3>
+              <h3>{stripMarkdown(it.title)}</h3>
               <span className="ip-timeframe">{it.timeframe}</span>
             </div>
-            <p className="ip-detail">{it.detail}</p>
-            <p className="ip-action">{it.action}</p>
+            <p className="ip-detail">{stripMarkdown(it.detail)}</p>
+            <p className="ip-action">{stripMarkdown(it.action)}</p>
             {it.projectedReadiness != null && it.projectedReadiness > plan.readinessScore && (
               <GainBar current={it.current} projected={it.projectedReadiness} base={plan.readinessScore} />
             )}

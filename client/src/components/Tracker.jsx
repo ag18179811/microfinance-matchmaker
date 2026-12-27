@@ -62,7 +62,7 @@ function ReminderToggle() {
 }
 
 export default function Tracker({ applicationId, tracked, onChange }) {
-  if (!tracked || tracked.length === 0) return null;
+  const hasTracked = tracked && tracked.length > 0;
 
   async function update(item, patch) {
     try {
@@ -93,8 +93,15 @@ export default function Tracker({ applicationId, tracked, onChange }) {
         Where each program stands. Update the status as you go. This is just for you.
       </p>
 
+      {!hasTracked && (
+        <div className="empty-state">
+          Nothing tracked yet. Open the <strong>Programs</strong> tab and click <strong>Track this program</strong>
+          {' '}on any match to start a status board for it here.
+        </div>
+      )}
+
       <div className="tracker-list">
-        {tracked.map((item) => {
+        {(tracked || []).map((item) => {
           const stale = daysSince(item.updatedAt) >= 7 && STALE_NUDGE[item.status];
           return (
             <div className="tracker-row" key={item.lenderKey}>

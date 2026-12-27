@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { authedFetch } from '../api.js';
+import { stripMarkdown } from '../cleanText.js';
 
 let idCounter = 0;
 function nextId() {
@@ -56,7 +57,7 @@ export default function FollowUpChat({ conversationId }) {
         <div className="followup-thread">
           {messages.map((m) => (
             <div className={`followup-msg ${m.role === 'user' ? 'followup-msg-user' : 'followup-msg-ai'}`} key={m.id}>
-              {m.text}
+              {m.role === 'user' ? m.text : stripMarkdown(m.text)}
             </div>
           ))}
           <div ref={bottomRef} />

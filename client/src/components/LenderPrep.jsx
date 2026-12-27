@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { authedFetch } from '../api.js';
+import { stripMarkdown } from '../cleanText.js';
 
 // "Prepare for a specific lender": for each matched lender, how that
 // program ACTUALLY takes applications (verified, dated), and a practice
@@ -170,9 +171,9 @@ function Pack({ applicationId, lender }) {
   }
 
   const allText = [
-    ...pack.blocks.map((b) => `## ${b.label}\n${b.text}`),
+    ...pack.blocks.map((b) => `## ${b.label}\n${stripMarkdown(b.text)}`),
     pack.preparedAnswers?.length
-      ? `## Prepared answers\n${pack.preparedAnswers.map((p) => `${p.question}\n${p.answer}`).join('\n\n')}`
+      ? `## Prepared answers\n${pack.preparedAnswers.map((p) => `${stripMarkdown(p.question)}\n${stripMarkdown(p.answer)}`).join('\n\n')}`
       : '',
   ]
     .filter(Boolean)
@@ -199,12 +200,12 @@ function Pack({ applicationId, lender }) {
       {pack.blocks.map((b) => (
         <div className="lp-pack-block" key={b.key}>
           <div className="lp-pack-block-head">
-            <h4>{b.label}</h4>
-            <button type="button" className="bc-copy bc-copy-sm" style={{ position: 'static', opacity: 1 }} onClick={() => copy(b.text)}>
+            <h4>{stripMarkdown(b.label)}</h4>
+            <button type="button" className="bc-copy bc-copy-sm" style={{ position: 'static', opacity: 1 }} onClick={() => copy(stripMarkdown(b.text))}>
               Copy
             </button>
           </div>
-          <p className="lp-pack-block-body">{b.text}</p>
+          <p className="lp-pack-block-body">{stripMarkdown(b.text)}</p>
         </div>
       ))}
 
@@ -239,8 +240,8 @@ function Pack({ applicationId, lender }) {
         </a>
       )}
       <p className="whatif-disclaimer" style={{ marginTop: '0.75rem' }}>
-        Drafted from your own words for you to review and edit, not a finished application. Always confirm the
-        current requirements on {lender.name}'s site.
+        Drafted from your own words for you to review and edit before it's anything close to a finished application.
+        Always confirm the current requirements on {lender.name}'s site.
       </p>
     </div>
   );
@@ -346,7 +347,14 @@ function Review({ applicationId, lender }) {
 
   return (
     <div className="lp-review">
-      {hardBlocker && <div className="lp-blocker">⚠ {hardBlocker}</div>}
+      {hardBlocker && (
+        <div className="lp-blocker">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" style={{ marginRight: '0.4rem', flexShrink: 0, verticalAlign: '-2px' }}>
+            <path d="M7 4.5v3.4M7 10.3v.1M1.5 12h11L7 2 1.5 12z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          {hardBlocker}
+        </div>
+      )}
       {focusPoints.length > 0 && (
         <div className="lp-focus">
           <span>They want to dig into:</span>
@@ -362,7 +370,7 @@ function Review({ applicationId, lender }) {
         {messages.map((m, i) => (
           <div className={`lp-msg lp-msg-${m.role}`} key={i}>
             {m.role === 'underwriter' && <span className="lp-msg-who">{lender.name} reviewer</span>}
-            <div className="lp-msg-body">{m.content}</div>
+            <div className="lp-msg-body">{stripMarkdown(m.content)}</div>
           </div>
         ))}
         {busy && (
@@ -409,8 +417,8 @@ function Review({ applicationId, lender }) {
           <p className="lp-prepared-title">Your prepared answers</p>
           {prepared.map((p, i) => (
             <div className="lp-prepared-item" key={i}>
-              <div className="lp-prepared-q">{p.question}</div>
-              <div className="lp-prepared-a">{p.answer}</div>
+              <div className="lp-prepared-q">{stripMarkdown(p.question)}</div>
+              <div className="lp-prepared-a">{stripMarkdown(p.answer)}</div>
               <button
                 type="button"
                 className="bc-copy bc-copy-sm"
@@ -431,7 +439,7 @@ function Review({ applicationId, lender }) {
               <span className="lp-verdict-h">Strong for this reviewer</span>
               <ul>
                 {verdict.strengths.map((s, i) => (
-                  <li key={i}>{s}</li>
+                  <li key={i}>{stripMarkdown(s)}</li>
                 ))}
               </ul>
             </div>
@@ -441,12 +449,12 @@ function Review({ applicationId, lender }) {
               <span className="lp-verdict-h">Still thin</span>
               <ul>
                 {verdict.gaps.map((s, i) => (
-                  <li key={i}>{s}</li>
+                  <li key={i}>{stripMarkdown(s)}</li>
                 ))}
               </ul>
             </div>
           )}
-          {verdict.recommendation && <p className="lp-verdict-rec">{verdict.recommendation}</p>}
+          {verdict.recommendation && <p className="lp-verdict-rec">{stripMarkdown(verdict.recommendation)}</p>}
         </div>
       )}
 

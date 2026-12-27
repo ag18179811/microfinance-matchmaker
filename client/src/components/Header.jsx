@@ -50,6 +50,18 @@ export default function Header({ stage, onLogoClick, user, onSignOut, onOpenHist
             </nav>
           )}
 
+          <a
+            className={`nav-icon-btn${stage === 'learn' ? ' nav-icon-btn-active' : ''}`}
+            href="/learn"
+            aria-label="Microfinance curriculum"
+            title="Learn: microfinance curriculum"
+          >
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+              <path d="M3 5.2c1.8-1 4-1.4 6-.6v9.2c-2-.8-4.2-.4-6 .6V5.2z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+              <path d="M15 5.2c-1.8-1-4-1.4-6-.6v9.2c2-.8 4.2-.4 6 .6V5.2z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+            </svg>
+          </a>
+
           <button type="button" className="nav-icon-btn" onClick={onOpenTour} aria-label="How it works" title="How it works">
             <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
               <circle cx="9" cy="9" r="7.25" stroke="currentColor" strokeWidth="1.4" />

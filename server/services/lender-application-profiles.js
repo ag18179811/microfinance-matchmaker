@@ -52,7 +52,7 @@ export const APPLICATION_MODELS = {
   referral_network: {
     label: 'One application, routed to partner lenders',
     blurb:
-      'This is a network, not a single lender. Applying screens you for basic fit and then routes your request to lenders and support organizations in the network.',
+      'Applying screens you for basic fit, then routes your request to the lenders and support organizations in this network.',
   },
   group_lending: {
     label: 'Peer group + weekly meetings',
@@ -255,7 +255,7 @@ const PROFILES = [
     applyUrl: 'https://smallbusiness.crfusa.com/apply/',
     timeline: 'Initial screening is quick; timeline after that depends on which network lender your request is routed to.',
     howItWorks:
-      'CRF is a network of 160+ partner lenders and support organizations, not a direct lender. One application screens you and routes your request to lenders in the network. Applying does not affect your credit.',
+      'CRF itself connects you to 160+ partner lenders and support organizations rather than lending directly. One application screens you and routes your request to lenders in the network. Applying does not affect your credit.',
     need: [
       { item: 'Basic business and owner information for the initial screen', when: 'always' },
       { item: 'Whatever the matched network lender then asks for', when: 'always', note: 'varies by lender' },
@@ -295,7 +295,7 @@ const PROFILES = [
     ],
     gotchas: [
       'Oregon and Washington only.',
-      'It starts with a conversation, not a form, how you talk through the business on that call matters.',
+      'It starts with a phone conversation instead of a form, so how you talk through the business on that call matters.',
       'Loan sizes range enormously; a small working-capital request is treated very differently from a large one.',
     ],
     underwriterFocus:
